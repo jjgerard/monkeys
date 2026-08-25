@@ -33,6 +33,10 @@ html, body {
   margin: 0;
   padding: 0;
   background: var(--mk-bg);
+  /* overflow on BOTH: with it on body alone, <html> still reserves a
+     scrollbar gutter, which made the layout ~15px narrower than the viewport
+     and pushed Orange in from the right edge while Blue sat flush left. */
+  overflow: hidden;
   overscroll-behavior: none;        /* kill iOS rubber-band bounce */
   -webkit-text-size-adjust: 100%;   /* stop Safari inflating text on rotate */
 }
@@ -48,15 +52,36 @@ body {
 }
 
 /* jsPsych's own wrapper caps width and centres vertically; we want the full
-   visible viewport, with the notch/home-indicator kept clear. */
+   visible viewport, with the notch/home-indicator kept clear.
+
+   The progress bar is rendered INSIDE the display element, above the content
+   wrapper. jsPsych gives that wrapper height:100%, so it was a full viewport
+   tall while starting ~47px down - overflowing the bottom by 47px, and
+   centring its contents 47px lower than the visible middle. That was the
+   band of white space above the prompt. Making the display element a flex
+   column lets the wrapper take the REMAINING height instead of all of it. */
+
 .jspsych-display-element {
   width: 100%;
   height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  /* jsPsych's stylesheet sets overflow:auto here. When content is tight (a
+     phone in landscape) that produced a real 15px scrollbar, making the
+     layout narrower than the viewport - Blue sat flush left while Orange was
+     pushed 19px in from the right. The task never scrolls, so: hidden. */
+  overflow: hidden;
+}
+
+#jspsych-progressbar-container {
+  flex: 0 0 auto;
 }
 
 .jspsych-content-wrapper {
+  flex: 1 1 auto;
   width: 100%;
-  height: 100%;
+  height: auto;
+  min-height: 0;          /* allows it to shrink rather than overflow */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,20 +116,29 @@ body {
   max-width: 90vw;
 }
 
+/* space-between pins Blue to the far left and Orange to the far right of the
+   screen, with the board centred between them. In the stacked portrait
+   layout it does the same to the monkeys' own row. */
 .mk-scene {
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: clamp(2px, 1.2vw, 22px);
   width: 100%;
   min-height: 0;                    /* lets the board actually shrink in flex */
 }
 
+/* Sized by max-width AND max-height with both dimensions auto, so the image
+   scales down preserving its aspect ratio to fit inside both limits. Setting
+   an explicit width instead would let these (which are ~1.3x taller than
+   wide) grow tall enough to push the progress dots off the bottom. */
 .mk-monkey {
   flex: 0 0 auto;
-  width: clamp(48px, 12vw, 165px);
+  width: auto;
   height: auto;
+  max-width: clamp(64px, 17vw, 230px);
+  max-height: 46dvh;
   align-self: center;
   pointer-events: none;             /* decorative - never intercepts a tap */
 }
@@ -301,7 +335,10 @@ button.jspsych-btn:active { background: #2d7d2d; }
 
   .mk-monkey {
     order: 1;
-    width: clamp(56px, 21vw, 150px);   /* bigger: they have their own row now */
+    /* bigger: they have their own row now. max-height keeps the row from
+       eating the vertical space the board needs. */
+    max-width: clamp(84px, 30vw, 280px);
+    max-height: 26dvh;
   }
 
   /* forces a line break between the monkeys and the board */
@@ -323,9 +360,12 @@ button.jspsych-btn:active { background: #2d7d2d; }
 /* Very short landscape (phone on its side): the board is height-bound, so
    let it use more of the height and drop the prompt to one line. */
 @media (orientation: landscape) and (max-height: 460px) {
-  .mk-board  { height: min(72dvh, 60vw); width: min(72dvh, 60vw); }
+  .mk-board  { height: min(70dvh, 60vw); width: min(70dvh, 60vw); }
   .mk-prompt { font-size: clamp(13px, 3.4vmin, 18px); }
-  .mk-monkey { width: clamp(38px, 9vw, 90px); }
+  .mk-monkey {
+    max-width: clamp(38px, 11vw, 110px);
+    max-height: 40dvh;                 /* must match the max-width idiom above */
+  }
 }
 
 /* ---- loading screen ----------------------------------------------------- */
