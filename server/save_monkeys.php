@@ -114,8 +114,14 @@ if (!is_dir($DATA_DIR) && !@mkdir($DATA_DIR, 0755, true)) {
 }
 if (!is_writable($DATA_DIR)) fail(500, 'data directory not writable');
 
+/* A session that did not reach the end of the timeline gets a -partial
+   suffix. These arrive via the unload beacon when a page is closed early -
+   worth keeping, because they tell you where children drop out, but they
+   must never be mistaken for a finished run when you glob the folder. */
+$complete = isset($post['complete']) ? (bool)$post['complete'] : true;
+
 $stamp = gmdate('Ymd-His');
-$base  = $stamp . '_' . $subject;
+$base  = $stamp . '_' . $subject . ($complete ? '' : '-partial');
 
 $suffix = '';
 $n = 1;
@@ -150,9 +156,14 @@ if ($interactions !== '' && $interactions !== '[]') {
 
 /* One line per submission, so you can audit what arrived and when even if a
    file is later moved. */
+$meta = isset($post['meta']) && is_array($post['meta']) ? $post['meta'] : array();
 @file_put_contents(
     $DATA_DIR . '/_submissions.log',
-    gmdate('c') . "\t" . $subject . "\t" . implode(',', $written) . "\t" .
+    gmdate('c') . "\t" . $subject . "\t" .
+    ($complete ? 'complete' : 'PARTIAL') . "\t" .
+    (isset($meta['n_trials']) ? (int)$meta['n_trials'] : '?') . " trials\t" .
+    (isset($meta['via']) ? $meta['via'] : '?') . "\t" .
+    implode(',', $written) . "\t" .
     strlen($raw) . "B\t" . (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '-') . "\n",
     FILE_APPEND | LOCK_EX
 );

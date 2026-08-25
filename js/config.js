@@ -34,6 +34,14 @@ const CONFIG = {
   /* Set false while developing so you don't POST junk rows to the server. */
   SAVE_ENABLED: true,
 
+  /* Save sessions that were abandoned part-way (the page closed before the
+     end of the timeline). They arrive via the unload beacon and are written
+     with a -partial suffix, so they can never be confused with a finished
+     session. Keep true: knowing WHERE children stop is useful, and a partial
+     session is still data you paid a family's time for. Set false to save
+     only completed runs. */
+  SAVE_PARTIAL_SESSIONS: true,
+
   /* Where participants land when they are finished. */
   COMPLETION_URL: null,   // e.g. a Prolific/SONA return link; null = stay put
 

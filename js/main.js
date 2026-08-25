@@ -82,6 +82,14 @@ function subjectId(jsPsych) {
    save is not duplicated. */
 let saveCompleted = false;
 
+/* Did the participant reach the end of the timeline? The unload beacon fires
+   whenever the page goes away, which includes a child who wandered off after
+   three trials. Those partial sessions are worth keeping - they tell you
+   WHERE children drop out - but they must never be mistaken for a finished
+   one, so this flag travels with the data and the server names the file
+   accordingly. */
+let experimentComplete = false;
+
 function buildPayload(jsPsych, subject, via) {
   /* Interaction data is a SEPARATE collection in jsPsych - it is not part of
      jsPsych.data.get(), so it never appears in the CSV. It records focus,
@@ -98,9 +106,13 @@ function buildPayload(jsPsych, subject, via) {
     csv:      jsPsych.data.get().csv(),
     json:     jsPsych.data.get().json(),
     interactions: interactions.count() ? interactions.json() : '',
+    complete: experimentComplete,
     meta: {
       finished_at:  new Date().toISOString(),
       via:          via,                     // 'fetch' or 'beacon'
+      complete:     experimentComplete,
+      n_trials:     jsPsych.data.get().count(),
+      n_test_trials: jsPsych.data.get().filter({ condition: 'test' }).count(),
       user_agent:   navigator.userAgent,
       screen:       screen.width + 'x' + screen.height,
       viewport:     window.innerWidth + 'x' + window.innerHeight,
@@ -126,6 +138,8 @@ function installUnloadBeacon(jsPsych, subject) {
   const beacon = () => {
     if (saveCompleted || !CONFIG.SAVE_ENABLED) return;
     if (jsPsych.data.get().count() === 0) return;
+    /* An abandoned session. Only ship it if the researcher wants partials. */
+    if (!experimentComplete && !CONFIG.SAVE_PARTIAL_SESSIONS) return;
     try {
       const blob = new Blob([buildPayload(jsPsych, subject, 'beacon')],
                             { type: 'text/plain;charset=UTF-8' });
@@ -273,6 +287,10 @@ function runExperiment() {
     auto_update_progress_bar: true,
 
     on_finish: function () {
+      /* Reached the end of the timeline - everything saved from here on is a
+         complete session. Set before saveData so the flag is in the payload. */
+      experimentComplete = true;
+
       const subject = jsPsych.data.get().first(1).values()[0].subject_id;
       document.getElementById('jspsych-target').innerHTML =
         '<div class="mk-loading"><div>Sending your responses&hellip;</div>' +
