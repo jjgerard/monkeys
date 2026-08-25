@@ -100,10 +100,14 @@ var jsPsychGridPresent = (function (jspsych) {
     trial(display_element, trial) {
       const shown = expectedOrder(trial.sequence, trial.order);
 
+      /* The prompt and footer zones are ALWAYS emitted, even when empty. Every
+         screen therefore has the same three rows - header / stage / footer -
+         so the board lands in exactly the same place on every screen. */
       display_element.innerHTML =
         '<div class="mk-wrap">' +
-          (trial.prompt ? '<div class="mk-prompt">' + trial.prompt + '</div>' : '') +
+          '<div class="mk-prompt">' + (trial.prompt || '') + '</div>' +
           GridRender.scene(trial.monkey, false) +
+          '<div class="mk-foot"></div>' +
         '</div>';
 
       const root = display_element;
@@ -202,9 +206,11 @@ var jsPsychGridRespond = (function (jspsych) {
 
       display_element.innerHTML =
         '<div class="mk-wrap">' +
-          (trial.prompt ? '<div class="mk-prompt">' + trial.prompt + '</div>' : '') +
+          '<div class="mk-prompt">' + (trial.prompt || '') + '</div>' +
           GridRender.scene(trial.monkey, true) +
-          '<div class="mk-progress" id="mk-progress"></div>' +
+          '<div class="mk-foot">' +
+            '<div class="mk-progress" id="mk-progress"></div>' +
+          '</div>' +
         '</div>';
 
       const updateProgress = () => {
@@ -377,11 +383,13 @@ var jsPsychGridExplore = (function (jspsych) {
 
       display_element.innerHTML =
         '<div class="mk-wrap">' +
-          (trial.prompt ? '<div class="mk-prompt">' + trial.prompt + '</div>' : '') +
+          '<div class="mk-prompt">' + (trial.prompt || '') + '</div>' +
           GridRender.scene('left', true) +
-          '<div class="mk-footer">' +
-            '<span class="mk-child-cue">Child: tap each of the pictures</span>' +
-            '<button id="mk-next" class="mk-btn" disabled>' + trial.next_label + '</button>' +
+          '<div class="mk-foot">' +
+            '<div class="mk-footer">' +
+              '<span class="mk-child-cue">Child: tap each of the pictures</span>' +
+              '<button id="mk-next" class="mk-btn" disabled>' + trial.next_label + '</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
 

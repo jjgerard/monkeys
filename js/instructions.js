@@ -242,14 +242,19 @@ function renderFigure(figure) {
   return '';
 }
 
-/* Build the HTML for one instruction page. */
+/* Build the HTML for one instruction page.
+
+   Three zones, matching the task screens exactly: a fixed-height header, a
+   flexible stage, and a fixed-height cue row. Combined with the pinned button
+   group below, this puts the stage band in the SAME place on an instruction
+   page as on a trial - so the grid does not jump between screens. */
 function renderInstruction(id) {
   const page = INSTR[id];
   if (!page) throw new Error('Unknown instruction page: ' + id);
   const cue = (page.figure && page.figure.video) ? PARENT_CUE_VIDEO : PARENT_CUE;
   return '<div class="mk-instr">' +
-           '<div>' + page.text + '</div>' +
-           renderFigure(page.figure) +
-           cue +
+           '<div class="mk-prompt">' + page.text + '</div>' +
+           '<div class="mk-stage">' + renderFigure(page.figure) + '</div>' +
+           '<div class="mk-cue-zone">' + cue + '</div>' +
          '</div>';
 }
