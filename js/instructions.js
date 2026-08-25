@@ -188,9 +188,14 @@ const INSTR = {
 
 /* ---- in-trial prompts (spoken over the response board) ------------------ */
 
+/* EVERY clip played from a trial must be declared here (or as an INSTR
+   `audio`), because js/main.js derives the preload manifest from exactly
+   these two sources. A clip name written inline in timeline.js will load
+   as undefined and play silently. */
 const TRIAL_AUDIO = {
-  forward_response:  'Forwards_test',        // "Which pictures did Blue tap?"
-  backward_response: 'Test instructions 3'   // "Now, tap the pictures backwards!"
+  forward_response:     'Forwards_test',       // "Which pictures did Blue tap?"
+  backward_response:    'Test instructions 3', // "Now, tap the pictures backwards!"
+  familiarisation_intro:'Instructions2'        // "Tap the picture that's coloured in"
 };
 
 /* ==========================================================================

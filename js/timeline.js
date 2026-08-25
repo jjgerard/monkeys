@@ -86,7 +86,7 @@ function buildTimeline(jsPsych) {
     type: jsPsychGridExplore,
     prompt: 'What pictures do they have?<br>' +
             'Tap the picture that&rsquo;s coloured in and listen!',
-    intro_audio: 'Instructions2'
+    intro_audio: TRIAL_AUDIO.familiarisation_intro
   });
 
   /* ---- 2. forward practice (span 2, feedback) ---------------------------- */

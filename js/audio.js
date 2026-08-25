@@ -113,7 +113,13 @@ const Audio2026 = (function () {
     const c = getCtx();
 
     if (!buf || !c) {
-      if (CONFIG.DEBUG) console.warn('[audio] missing buffer:', name);
+      /* Always warn, not just in DEBUG. A clip that was never preloaded plays
+         silently and is otherwise invisible - which is how 'Instructions2'
+         went missing: it was named inline in timeline.js instead of being
+         declared in TRIAL_AUDIO, so the derived manifest never saw it. */
+      console.warn('[audio] no buffer for "' + name + '" - it is missing from ' +
+                   'the preload manifest (declare it in TRIAL_AUDIO or as an ' +
+                   'INSTR audio) or it failed to load.');
       return Promise.resolve(false);
     }
     if (c.state === 'suspended') c.resume();
