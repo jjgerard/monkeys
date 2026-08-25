@@ -11,6 +11,20 @@ which replicated the touchscreen span task in
 
 ---
 
+## Live
+
+- **Game:** <https://jjgerard.github.io/monkeys/>
+- **Repo:** <https://github.com/jjgerard/monkeys> (public; code only)
+- **Media + data:** `julianagerard.com/UlsterU/`
+
+> **Not yet playable end to end.** The site deploys and all images render, but
+> every audio clip is currently blocked: the one.com media folder returns no
+> `Access-Control-Allow-Origin` header, and narration is preloaded via
+> WebAudio. Install `server/htaccess-for-media` as `.htaccess` in that folder
+> to fix it. Verified live 2026-08-25: 11/11 images render, 0/9 clips decode.
+
+---
+
 ## Why this exists
 
 The 2022 build (`monkeys_lookit_autosubj.html`, jsPsych 6.1) did not work on
@@ -138,7 +152,7 @@ mixed-content POSTs.
 Subject ID comes from the URL, as in 2022:
 
 ```
-https://YOURNAME.github.io/monkeys-2026/?subject=ABC123
+https://jjgerard.github.io/monkeys/?subject=ABC123
 ```
 
 Missing `?subject=` produces `anon-xxxxxxxx` rather than the 2022 behaviour of

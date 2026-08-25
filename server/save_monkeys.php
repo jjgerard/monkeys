@@ -44,7 +44,7 @@ $EXPECTED_TOKEN = 'CHANGE-ME-BEFORE-DEPLOY';
    Use '*' only if you are comfortable with anyone posting.                 */
 $ALLOWED_ORIGINS = array(
   'https://julianagerard.com',
-  // 'https://YOURNAME.github.io',
+  // 'https://jjgerard.github.io',
 );
 
 $MAX_BYTES = 5 * 1024 * 1024;   /* 5 MB - a session is ~100 KB */
