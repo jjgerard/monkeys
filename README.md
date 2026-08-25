@@ -160,6 +160,31 @@ writing a file literally named `undefined_wm.csv`.
 
 ---
 
+## Deploying an update mid-collection
+
+`index.html` loads every script with a `?v=` stamp:
+
+```html
+<script src="js/timeline.js?v=2026.1.1"></script>
+```
+
+**Bump that version on every deploy that touches `js/` or `css/`.** GitHub
+Pages caches aggressively, so without it a participant who opened the study
+before your update keeps running the old JavaScript from cache — meaning two
+children could complete different versions of the task on the same day. This
+was observed for real during setup.
+
+Before pushing, run the audio guard:
+
+```bash
+node tools/check-audio.js
+```
+
+It fails if any clip is played but never preloaded — the bug that made the
+familiarisation screen silent on the first live deploy.
+
+---
+
 ## Local development
 
 ```bash
