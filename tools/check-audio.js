@@ -1,59 +1,113 @@
-/* Build-time guard: every audio clip named anywhere in js/ must be reachable
-   through the preload manifest (INSTR[].audio or TRIAL_AUDIO), and the file
-   must exist in media/.
+/* Build-time guard. Run before every deploy:
+ *
+ *     node tools/check-audio.js
+ *
+ * Checks three things, each of which has already gone wrong once:
+ *
+ *   1. AUDIO IN MANIFEST. 'Instructions2' was named inline in timeline.js
+ *      rather than declared in TRIAL_AUDIO. main.js derives the preload
+ *      manifest from INSTR[].audio + TRIAL_AUDIO only, so it was never
+ *      fetched and the familiarisation screen played silently.
+ *
+ *   2. FILES EXIST. A declared clip whose file is missing fails the same way.
+ *
+ *   3. NO ORPHANED PAGES. All nine opening pages (intro1..intro9, five of
+ *      them videos) were written but never pushed into buildTimeline, so
+ *      participants skipped the entire cover story. Nothing errored - the
+ *      pages simply never ran.
+ */
 
-   Run:  node tools/check-audio.js
-
-   This exists because 'Instructions2' was written inline in timeline.js
-   rather than declared in TRIAL_AUDIO, so it never entered the manifest and
-   played silently on the live site. */
-
-const fs = require('fs');
+const fs   = require('fs');
 const path = require('path');
 
-const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const exists = (...p) => fs.existsSync(path.join(root, ...p));
 
 const instr    = read('js/instructions.js');
 const timeline = read('js/timeline.js');
-
-/* declared: everything the manifest will pick up */
-const declared = new Set([
-  ...[...instr.matchAll(/audio:\s*'([^']+)'/g)].map(m => m[1]),
-  ...[...instr.matchAll(/^\s*\w+:\s*'([^']+)'\s*(?:\/\/.*)?$/gm)]
-        .map(m => m[1])
-        .filter(v => /^[A-Z]/.test(v) || v.includes('_'))
-]);
-
-/* used: any bare clip-looking string passed as an audio parameter */
-const usedInline = [...timeline.matchAll(/(?:intro_audio|audio):\s*'([^']+)'/g)].map(m => m[1]);
+const config   = read('js/config.js');
 
 let problems = 0;
+const fail = msg => { console.error(msg); problems++; };
 
-usedInline.forEach(name => {
+/* ---- 1. every clip played is in the manifest ---------------------------- */
+
+// clips declared via `audio: '...'` on an INSTR page
+const fromInstr = [...instr.matchAll(/audio:\s*'([^']+)'/g)].map(m => m[1]);
+
+// clips declared in the TRIAL_AUDIO block
+const trialBlock = (instr.match(/const TRIAL_AUDIO = \{[\s\S]*?\};/) || [''])[0];
+const fromTrial  = [...trialBlock.matchAll(/'([^']+)'/g)].map(m => m[1]);
+
+const declared = new Set([...fromInstr, ...fromTrial]);
+
+// clips named inline in timeline.js as a literal
+const inline = [...timeline.matchAll(/(?:intro_audio|audio):\s*'([^']+)'/g)].map(m => m[1]);
+inline.forEach(name => {
   if (!declared.has(name)) {
-    console.error('NOT IN MANIFEST: "' + name + '" is named inline in timeline.js');
-    problems++;
+    fail('NOT IN MANIFEST: "' + name + '" is named inline in timeline.js. ' +
+         'Declare it in TRIAL_AUDIO instead, or it will never be preloaded.');
   }
 });
 
-/* every declared clip must exist on disk */
+/* ---- 2. every declared clip has a file ---------------------------------- */
+
 declared.forEach(name => {
-  const p = path.join(__dirname, '..', 'media', 'monkey_mp3s', name + '.mp3');
-  if (!fs.existsSync(p)) {
-    console.error('FILE MISSING:    media/monkey_mp3s/' + name + '.mp3');
-    problems++;
+  if (!exists('media', 'monkey_mp3s', name + '.mp3')) {
+    fail('FILE MISSING:    media/monkey_mp3s/' + name + '.mp3');
   }
 });
 
-/* the nine picture labels + buzzer */
-const pics = JSON.parse(read('js/config.js').match(/PICS:\s*(\[[^\]]+\])/)[1].replace(/'/g, '"'));
+const pics = JSON.parse(config.match(/PICS:\s*(\[[^\]]+\])/)[1].replace(/'/g, '"'));
 pics.forEach(p => {
-  if (!fs.existsSync(path.join(__dirname, '..', 'media', 'mp3s', p + '-color.mp3'))) {
-    console.error('FILE MISSING:    media/mp3s/' + p + '-color.mp3');
-    problems++;
+  if (!exists('media', 'mp3s', p + '-color.mp3')) {
+    fail('FILE MISSING:    media/mp3s/' + p + '-color.mp3');
   }
+  ['bw', 'color', 'incorrect'].forEach(state => {
+    if (!exists('media', 'grid_images', p + '-' + state + '.png')) {
+      fail('FILE MISSING:    media/grid_images/' + p + '-' + state + '.png');
+    }
+  });
 });
 
-console.log(declared.size + ' narration clips declared, ' + pics.length + ' picture labels');
-if (problems) { console.error('\n' + problems + ' problem(s) found'); process.exit(1); }
-console.log('all audio accounted for');
+/* ---- 3. every video file referenced exists ------------------------------ */
+
+const videos = [...instr.matchAll(/video:\s*'([^']+)'/g)].map(m => m[1]);
+[...new Set(videos)].forEach(v => {
+  if (!exists('media', v)) fail('FILE MISSING:    media/' + v);
+});
+
+/* ---- 4. no orphaned instruction pages ----------------------------------- */
+
+// top-level keys of the INSTR object (two-space indent, then `name: {`)
+const instrBlock = (instr.match(/const INSTR = \{[\s\S]*?\n\};/) || [''])[0];
+const pageIds = [...instrBlock.matchAll(/^  ([a-z][A-Za-z0-9_]*):\s*\{/gm)].map(m => m[1]);
+
+// timeline may name a page directly, or build it in a loop like 'intro' + i
+const loopBuilt = /'intro'\s*\+/.test(timeline);
+
+const orphaned = pageIds.filter(id => {
+  if (timeline.indexOf("'" + id + "'") !== -1) return false;
+  if (loopBuilt && /^intro\d+$/.test(id)) return false;
+  return true;
+});
+
+orphaned.forEach(id => {
+  fail('ORPHAN PAGE:     INSTR.' + id + ' is defined but never reaches the timeline');
+});
+
+/* ---- report -------------------------------------------------------------- */
+
+console.log(
+  declared.size + ' narration clips, ' +
+  pics.length + ' picture labels, ' +
+  [...new Set(videos)].length + ' videos, ' +
+  pageIds.length + ' instruction pages'
+);
+
+if (problems) {
+  console.error('\n' + problems + ' problem(s) found');
+  process.exit(1);
+}
+console.log('all assets accounted for, no orphaned pages');

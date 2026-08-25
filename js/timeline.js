@@ -79,6 +79,15 @@ function buildTimeline(jsPsych) {
     };
   }
 
+  /* ---- 0. meet the monkeys (2022: monkey_instructions1, its 9 pages) -----
+     Blue, then Orange, then the three cartwheel/apple/cat demonstrations of
+     "Orange copies Blue backwards" - which is the entire cover story for
+     reverse recall. Five of these nine pages are videos.                   */
+
+  for (let i = 1; i <= 9; i++) {
+    tl.push(instr('intro' + i));
+  }
+
   /* ---- 1. familiarisation ------------------------------------------------ */
 
   tl.push(instr('pictures'));
