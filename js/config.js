@@ -7,14 +7,19 @@
 const CONFIG = {
 
   /* ---- Where the media lives -------------------------------------------
-     Option A (media in this repo, served by GitHub Pages):
-         MEDIA_BASE: 'media/'
-     Option B (media stays on one.com, code on GitHub Pages):
-         MEDIA_BASE: 'https://julianagerard.com/UlsterU/media/'
-         -> requires server/htaccess-for-media to be installed on one.com,
-            because WebAudio preloading is a real cross-origin fetch.
-     Nothing else in the codebase needs to change to switch.                */
-  MEDIA_BASE: 'media/',
+     This project uses hosting option B: code on GitHub Pages, media on
+     one.com. The media already lives at these paths (unchanged since 2022),
+     so nothing needed re-uploading.
+
+     IMPORTANT: this requires server/htaccess-for-media to be installed as
+     .htaccess in the one.com media folder. Images and video load
+     cross-origin without CORS, but the narration is preloaded through
+     WebAudio (fetch + decodeAudioData), which is a real cross-origin
+     request. Without that header every clip fails to decode and the game
+     plays silently - the exact failure we rebuilt this to escape.
+
+     To run against a local copy of the media instead, set 'media/'.        */
+  MEDIA_BASE: 'https://julianagerard.com/UlsterU/media/',
 
   /* ---- Where the data goes ---------------------------------------------
      Must be https:// - a GitHub Pages site is https and browsers block

@@ -113,6 +113,27 @@ function saveData(jsPsych, subject) {
     .catch(err => ({ ok: false, status: 0, body: String(err) }));
 }
 
+/* ---- fullscreen -----------------------------------------------------------
+   Never a gate. The 2022 build pushed a `fullscreen` TRIAL third in the
+   timeline; the API is absent on iPhone Safari and unreliable on iPadOS, so
+   the study could stall before it began.
+
+   It must also be requested from INSIDE a user gesture - browsers reject it
+   otherwise ("API can only be initiated by a user gesture"), which is why
+   this is called from the Start button handler and not at jsPsych startup.
+   If it fails for any reason we simply carry on windowed.                   */
+
+function requestFullscreenIfPossible() {
+  if (!CONFIG.USE_FULLSCREEN_WHERE_SUPPORTED) return;
+  const el  = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;                       // iPhone Safari - expected, not an error
+  try {
+    const p = req.call(el);
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) { /* continue windowed */ }
+}
+
 /* ---- screens -------------------------------------------------------------- */
 
 function showWelcome(onStart) {
@@ -140,6 +161,7 @@ function showWelcome(onStart) {
   btn.addEventListener('pointerdown', function () { Audio2026.unlock(); }, { once: true });
   btn.addEventListener('click', function () {
     Audio2026.unlock();
+    requestFullscreenIfPossible();   // must also be inside the gesture
     onStart();
   }, { once: true });
 }
@@ -256,19 +278,6 @@ function runExperiment() {
     version:     '2026.1',
     started_at:  new Date().toISOString()
   });
-
-  /* Fullscreen, but never as a gate. The 2022 build pushed a `fullscreen`
-     trial third in the timeline; the API is absent on iPhone Safari and
-     unreliable on iPadOS, so the study could stall before it began. Here we
-     ask once, opportunistically, and carry on regardless. */
-  if (CONFIG.USE_FULLSCREEN_WHERE_SUPPORTED) {
-    const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (req) {
-      try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); }
-      catch (e) { /* not supported here - fine, continue windowed */ }
-    }
-  }
 
   document.getElementById('mk-boot').style.display = 'none';
   document.getElementById('jspsych-target').style.display = 'block';

@@ -1,3 +1,9 @@
+# Media lives on one.com, not in this repo.
+# It is kept locally so you can develop offline by setting
+#   CONFIG.MEDIA_BASE = 'media/'
+# in js/config.js. Production points at julianagerard.com.
+media/
+
 # local data captured during piloting
 data/
 *.local.js

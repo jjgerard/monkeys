@@ -86,17 +86,33 @@ nested `responses` survive intact) in a single request.
 
 ## Hosting
 
-Three shapes. Switch with **one line**: `CONFIG.MEDIA_BASE` in `js/config.js`.
+**Code on GitHub Pages, media and data on one.com.**
 
-| | Code | Media | Trade-off |
-|---|---|---|---|
-| **A** | GitHub Pages | GitHub Pages | Simplest, GitHub's CDN, no CORS. Artwork public. |
-| **B** | GitHub Pages | one.com | Artwork unpublished. Needs `.htaccess` (below). |
-| **C** | one.com | one.com | Nothing public; GitHub private, for version control. |
+```
+GitHub Pages  ──img/video/audio──>  julianagerard.com/UlsterU/media/
+(this repo)   ──POST results─────>  julianagerard.com/UlsterU/save_monkeys.php
+```
 
-On a free GitHub account, Pages requires a **public** repo. Participant data
-never touches GitHub — but the artwork and voice recordings would be
-downloadable. Check you hold the rights before choosing A.
+The media is **not in this repo** — it already lives on one.com at exactly the
+paths the code expects, unchanged since 2022, so nothing needed re-uploading.
+`media/` is kept locally (and gitignored) so you can develop offline by setting
+`CONFIG.MEDIA_BASE = 'media/'`.
+
+Because only code is published, the repo being public (which Pages requires on
+a free account) exposes no artwork or voice recordings. Participant data never
+touches GitHub.
+
+### The one thing that will break if you skip it
+
+`server/htaccess-for-media` **must** be installed as `.htaccess` in the one.com
+media folder. Verified 2026-08-25: those files currently return **no**
+`Access-Control-Allow-Origin` header.
+
+`<img>`, `<video>` and `<audio src=…>` load cross-origin without CORS — but the
+narration is preloaded through WebAudio (`fetch` + `decodeAudioData`), which is
+a genuine cross-origin request. Without the header every clip fails to decode
+and **the game plays silently** — precisely the failure this rebuild exists to
+fix. The server is Apache, so `mod_headers` should apply it directly.
 
 ### Deploying
 
@@ -111,9 +127,8 @@ downloadable. Check you hold the rights before choosing A.
    `$EXPECTED_TOKEN` (PHP) and `CONFIG.SAVE_TOKEN` (`js/config.js`).
 3. **Allow your origin** — add your Pages origin to `$ALLOWED_ORIGINS` in the PHP.
 4. **Turn saving on** — `CONFIG.SAVE_ENABLED = true`.
-5. **If using option B** — install `server/htaccess-for-media` as `.htaccess`
-   in the one.com media folder. WebAudio preloading is a genuine cross-origin
-   fetch and needs the CORS header; plain `<img>`/`<video>` do not.
+5. **Install the media `.htaccess`** — see the section above. This is the step
+   that silently breaks the audio if skipped.
 
 Both ends must be **https** — Pages is https-only and browsers block
 mixed-content POSTs.
@@ -159,9 +174,10 @@ js/plugin-grid.js          grid-present / grid-respond / grid-explore
 js/instructions.js         all narration text + figures, as data
 js/timeline.js             block structure
 js/main.js                 preload, boot, save
-lib/                       jsPsych 8.3.0 + plugins, vendored
-media/                     31 MB — tiles, monkeys, narration, videos
+lib/                       jsPsych 8.3.0 + plugin, vendored
+media/                     local copy only — gitignored, lives on one.com
 server/save_monkeys.php    hardened data endpoint
+server/htaccess-for-media  REQUIRED on one.com — see Hosting
 ```
 
 jsPsych is **vendored, not CDN-linked**: a CDN outage mid-collection would take
