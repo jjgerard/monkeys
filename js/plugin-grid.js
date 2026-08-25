@@ -197,8 +197,8 @@ var jsPsychGridRespond = (function (jspsych) {
       let position = 0;      // which item of `expected` we are waiting for
       const attempts = [];   // attempts[position] = [ {pic, rt, correct}, ... ]
       const timedOut = [];   // positions abandoned after max_attempts
-      let locked   = false;  // true while feedback animates
-      const t0     = performance.now();
+      let locked   = true;   // starts LOCKED - see the lockout below
+      let t0       = performance.now();   // reset when the board goes live
 
       display_element.innerHTML =
         '<div class="mk-wrap">' +
@@ -217,6 +217,19 @@ var jsPsychGridRespond = (function (jspsych) {
       updateProgress();
 
       const board = root.querySelector('.mk-board');
+
+      /* ---- opening lockout ----------------------------------------------
+         Ignore taps for the first CONFIG.TIMING.response_lockout ms, then
+         start the response clock. Without this, a tap already in flight as
+         the board renders is recorded as a real (and absurdly fast) answer.
+         Measuring rt from the unlock means an RT can never be smaller than
+         a child could physically produce.                                  */
+      board.classList.add('mk-board-locked');
+      this.jsPsych.pluginAPI.setTimeout(() => {
+        board.classList.remove('mk-board-locked');
+        locked = false;
+        t0 = performance.now();
+      }, T.response_lockout);
 
       /* ---- finish -------------------------------------------------------- */
       const finish = () => {
@@ -359,7 +372,7 @@ var jsPsychGridExplore = (function (jspsych) {
       const t0   = performance.now();
 
       let step   = 0;       // index into CONFIG.PICS - the currently lit target
-      let locked = false;
+      let locked = true;    // starts LOCKED - see the lockout below
       const taps = [];
 
       display_element.innerHTML =
@@ -382,6 +395,13 @@ var jsPsychGridExplore = (function (jspsych) {
 
       const board   = root.querySelector('.mk-board');
       const nextBtn = root.querySelector('#mk-next');
+
+      /* same opening lockout as grid-respond */
+      board.classList.add('mk-board-locked');
+      self.jsPsych.pluginAPI.setTimeout(() => {
+        board.classList.remove('mk-board-locked');
+        locked = false;
+      }, T.response_lockout);
 
       const onTap = (event) => {
         const img = event.target.closest('.mk-tile');

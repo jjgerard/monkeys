@@ -51,7 +51,15 @@ const CONFIG = {
     present_gap:         250,  // blank gap between highlights (2022: 0)
     post_response_delay:1000,  // pause after the final tap (2022 plugin: 1000)
     feedback_duration:   800,  // how long a wrong picture stays red
-    correct_hold:        600   // how long a correct picture shows before advancing
+    correct_hold:        600,  // how long a correct picture shows before advancing
+
+    /* Dead period after a response board appears, during which taps are
+       ignored. jsPsych's own button plugins call this `enable_button_after`.
+       It exists for the excited-five-year-old problem: a child who is already
+       tapping as the board renders, or whose last tap of the previous screen
+       carries over. Response times are measured from the END of this window
+       - i.e. from the moment tapping actually became possible.            */
+    response_lockout:    400
   },
 
   /* ---- Training error handling -----------------------------------------

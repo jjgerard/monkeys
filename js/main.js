@@ -78,6 +78,69 @@ function subjectId(jsPsych) {
   return 'anon-' + Math.random().toString(36).slice(2, 10);
 }
 
+/* Has the session been written? Used by the unload beacon so a successful
+   save is not duplicated. */
+let saveCompleted = false;
+
+function buildPayload(jsPsych, subject, via) {
+  /* Interaction data is a SEPARATE collection in jsPsych - it is not part of
+     jsPsych.data.get(), so it never appears in the CSV. It records focus,
+     blur and fullscreen enter/exit events, which for child testing is the
+     objective record of "the child tabbed away" or "a parent picked the
+     tablet up mid-trial". Worth having when a session looks odd. */
+  const interactions = jsPsych.data.getInteractionData();
+
+  return JSON.stringify({
+    token:    CONFIG.SAVE_TOKEN,
+    subject:  subject,
+    /* Both formats in one request: the CSV for the existing R workflow, the
+       JSON so the nested per-attempt records are preserved losslessly. */
+    csv:      jsPsych.data.get().csv(),
+    json:     jsPsych.data.get().json(),
+    interactions: interactions.count() ? interactions.json() : '',
+    meta: {
+      finished_at:  new Date().toISOString(),
+      via:          via,                     // 'fetch' or 'beacon'
+      user_agent:   navigator.userAgent,
+      screen:       screen.width + 'x' + screen.height,
+      viewport:     window.innerWidth + 'x' + window.innerHeight,
+      dpr:          window.devicePixelRatio,
+      audio_state:  Audio2026.state(),
+      n_interactions: interactions.count()
+    }
+  });
+}
+
+/* ---- unload safety net ---------------------------------------------------
+   The docs warn against relying on on_finish alone: the page can be closed
+   before the request completes, and with a parent holding a tablet that is a
+   realistic way to lose a completed session. sendBeacon is designed for
+   exactly this - the browser hands the request to the OS and lets the page
+   die. It fires only if the normal save has not already succeeded.
+
+   A duplicate is harmless: the PHP never overwrites, so a doubled submission
+   produces a second file (…-2) rather than destroying the first, and meta.via
+   tells you which route it took.                                           */
+
+function installUnloadBeacon(jsPsych, subject) {
+  const beacon = () => {
+    if (saveCompleted || !CONFIG.SAVE_ENABLED) return;
+    if (jsPsych.data.get().count() === 0) return;
+    try {
+      const blob = new Blob([buildPayload(jsPsych, subject, 'beacon')],
+                            { type: 'text/plain;charset=UTF-8' });
+      navigator.sendBeacon(CONFIG.SAVE_ENDPOINT, blob);
+    } catch (e) { /* nothing more we can do at this point */ }
+  };
+
+  /* pagehide is the reliable one on iOS Safari; visibilitychange catches the
+     app-switch case where pagehide may not fire. */
+  window.addEventListener('pagehide', beacon);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') beacon();
+  });
+}
+
 function saveData(jsPsych, subject) {
   if (!CONFIG.SAVE_ENABLED) {
     console.info('[save] disabled (CONFIG.SAVE_ENABLED = false). Data kept in memory.');
@@ -85,22 +148,7 @@ function saveData(jsPsych, subject) {
     return Promise.resolve({ ok: true, skipped: true });
   }
 
-  const payload = JSON.stringify({
-    token:    CONFIG.SAVE_TOKEN,
-    subject:  subject,
-    /* Both formats in one request: the CSV for the existing R workflow, the
-       JSON so the nested per-attempt records are preserved losslessly. */
-    csv:      jsPsych.data.get().csv(),
-    json:     jsPsych.data.get().json(),
-    meta: {
-      finished_at:  new Date().toISOString(),
-      user_agent:   navigator.userAgent,
-      screen:       screen.width + 'x' + screen.height,
-      viewport:     window.innerWidth + 'x' + window.innerHeight,
-      dpr:          window.devicePixelRatio,
-      audio_state:  Audio2026.state()
-    }
-  });
+  const payload = buildPayload(jsPsych, subject, 'fetch');
 
   /* text/plain keeps this a CORS "simple request", so there is no preflight
      to configure when the page is on GitHub Pages and the PHP is on one.com. */
@@ -109,7 +157,10 @@ function saveData(jsPsych, subject) {
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body:    payload
   })
-    .then(r => r.text().then(text => ({ ok: r.ok, status: r.status, body: text })))
+    .then(r => r.text().then(text => {
+      if (r.ok) saveCompleted = true;      // stops the unload beacon duplicating
+      return { ok: r.ok, status: r.status, body: text };
+    }))
     .catch(err => ({ ok: false, status: 0, body: String(err) }));
 }
 
@@ -272,6 +323,8 @@ function runExperiment() {
   window.__jsPsych = jsPsych;
 
   const subject = subjectId(jsPsych);
+  installUnloadBeacon(jsPsych, subject);
+
   jsPsych.data.addProperties({
     subject_id:  subject,
     task:        'monkeys_backward_span',

@@ -87,6 +87,12 @@ $csv  = isset($post['csv'])  ? (string)$post['csv']  : '';
 $json = isset($post['json']) ? (string)$post['json'] : '';
 if ($csv === '' && $json === '')          fail(400, 'no data');
 
+/* Browser interaction events (focus / blur / fullscreen). jsPsych keeps these
+   in a separate collection that never reaches the CSV. Most sessions have
+   none, so we only write a file when there is something to record - the
+   presence of the file is itself the signal that a session was interrupted. */
+$interactions = isset($post['interactions']) ? (string)$post['interactions'] : '';
+
 /* ---- sanitise the subject id ---------------------------------------------
    Whitelist, not blacklist. basename() first so that any directory part is
    discarded before we even filter, then strip everything that is not a safe
@@ -132,6 +138,13 @@ if ($csv !== '') {
 if ($json !== '') {
     $p = $DATA_DIR . '/' . $base . '.json';
     if (file_put_contents($p, $json, LOCK_EX) === false) fail(500, 'write failed (json)');
+    $written[] = basename($p);
+}
+if ($interactions !== '' && $interactions !== '[]') {
+    $p = $DATA_DIR . '/' . $base . '.interactions.json';
+    if (file_put_contents($p, $interactions, LOCK_EX) === false) {
+        fail(500, 'write failed (interactions)');
+    }
     $written[] = basename($p);
 }
 
