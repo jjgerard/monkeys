@@ -38,7 +38,7 @@ $DATA_DIR = __DIR__ . '/data/monkey_csvs';
 /* Must match CONFIG.SAVE_TOKEN in js/config.js. This is visible in the page
    source - it is a speed-bump against drive-by junk, not a secret. The real
    protection is the sanitising and the no-overwrite rule below.            */
-$EXPECTED_TOKEN = 'CHANGE-ME-BEFORE-DEPLOY';
+$EXPECTED_TOKEN = 'mk-c953734e70ba282b9442baec';
 
 /* Origins allowed to POST here. Add your GitHub Pages origin.
    Use '*' only if you are comfortable with anyone posting.                 */

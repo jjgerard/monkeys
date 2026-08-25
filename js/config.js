@@ -29,7 +29,7 @@ const CONFIG = {
   /* Shared token, must match $EXPECTED_TOKEN in server/save_monkeys.php.
      This is visible in client source - it is a spam speed-bump, not a
      secret. Real protection is the sanitising + no-overwrite in the PHP.  */
-  SAVE_TOKEN: 'CHANGE-ME-BEFORE-DEPLOY',
+  SAVE_TOKEN: 'mk-c953734e70ba282b9442baec',
 
   /* Set false while developing so you don't POST junk rows to the server. */
   SAVE_ENABLED: false,
@@ -38,8 +38,11 @@ const CONFIG = {
   COMPLETION_URL: null,   // e.g. a Prolific/SONA return link; null = stay put
 
   /* ---- The nine pictures ------------------------------------------------
-     Order here is the 3x3 grid reading order (top-left -> bottom-right)
-     and matches the layout baked into the media/grids/*.png highlights.  */
+     Order here IS the 3x3 grid reading order (top-left -> bottom-right).
+     The board is built from the individual media/grid_images/ tiles, so this
+     array alone determines where each picture sits. Reordering it moves the
+     pictures on screen - which would break comparability with 2022, so don't,
+     unless that is deliberately what you want.                             */
   PICS: ['moon', 'rose', 'fish', 'eye', 'cat', 'coat', 'fire', 'house', 'ice'],
 
   /* ---- Timing (ms) ------------------------------------------------------ */
