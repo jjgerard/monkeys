@@ -32,7 +32,7 @@ const CONFIG = {
   SAVE_TOKEN: 'mk-c953734e70ba282b9442baec',
 
   /* Set false while developing so you don't POST junk rows to the server. */
-  SAVE_ENABLED: false,
+  SAVE_ENABLED: true,
 
   /* Where participants land when they are finished. */
   COMPLETION_URL: null,   // e.g. a Prolific/SONA return link; null = stay put
