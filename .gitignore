@@ -1,0 +1,8 @@
+# local data captured during piloting
+data/
+*.local.js
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

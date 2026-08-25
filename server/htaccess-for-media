@@ -1,0 +1,26 @@
+# ==========================================================================
+# Install this as .htaccess INSIDE the media folder on one.com, but ONLY if
+# you are using hosting option B (code on GitHub Pages, media on one.com).
+#
+# Why it is needed: <img>, <video> and <audio src=...> load cross-origin with
+# no CORS at all. But this study preloads narration through WebAudio, which
+# uses fetch() + decodeAudioData - a genuine cross-origin request. Without
+# the header below every clip fails to decode and the game plays silently,
+# which is the exact failure mode we are rebuilding to escape.
+#
+# If you are using option A (media in the repo) or C (everything on one.com),
+# you do not need this file.
+# ==========================================================================
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(mp3|png|gif|jpg|jpeg|mp4|webm|m4a)$">
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cross-Origin-Resource-Policy "cross-origin"
+    # Media never changes once published - cache it hard.
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# Correct MIME types, in case the server guesses badly.
+AddType audio/mpeg .mp3
+AddType video/mp4  .mp4

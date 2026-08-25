@@ -1,0 +1,374 @@
+/* ==========================================================================
+   Monkey backward-span task - layout
+   --------------------------------------------------------------------------
+   The 2022 build sized everything from screen.height in JavaScript:
+       button_height = screen.height * 0.5 / 3
+       height_m      = screen.height * 0.4 * 0.6
+   screen.height is the DEVICE screen, not the visible viewport. On an iPad
+   that ignores Safari's toolbars, Split View and Stage Manager, so the grid
+   was routinely drawn larger than the space available and ran off-screen.
+   The build then multiplied by devicePixelRatio as well, doubling the number
+   again on any Retina device.
+
+   Nothing here is sized from JavaScript. Everything is CSS, driven by dvh/dvw
+   (which track the ACTUAL visible viewport, toolbars included) so the layout
+   is correct on first paint, after rotation, and after Safari's toolbar
+   collapses mid-scroll.
+   ========================================================================== */
+
+:root {
+  --mk-gap:        clamp(2px, 0.7vmin, 10px);
+  --mk-radius:     clamp(4px, 1vmin, 12px);
+  --mk-text:       #1a1a1a;
+  --mk-cue:        #c0261a;
+  --mk-green:      #449d44;
+  --mk-green-lit:  #5cb85c;
+  --mk-bg:         #ffffff;
+}
+
+/* ---- page shell --------------------------------------------------------- */
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--mk-bg);
+  overscroll-behavior: none;        /* kill iOS rubber-band bounce */
+  -webkit-text-size-adjust: 100%;   /* stop Safari inflating text on rotate */
+}
+
+body {
+  font-family: 'Open Sans', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--mk-text);
+  overflow: hidden;                 /* the task never scrolls */
+  touch-action: manipulation;       /* no double-tap-to-zoom anywhere */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* jsPsych's own wrapper caps width and centres vertically; we want the full
+   visible viewport, with the notch/home-indicator kept clear. */
+.jspsych-display-element {
+  width: 100%;
+  height: 100dvh;
+}
+
+.jspsych-content-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jspsych-content {
+  width: 100%;
+  max-width: none;
+  padding:
+    max(4px, env(safe-area-inset-top))    max(4px, env(safe-area-inset-right))
+    max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+
+/* ---- task layout -------------------------------------------------------- */
+
+.mk-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.2vmin, 16px);
+  width: 100%;
+  height: 100%;
+}
+
+.mk-prompt {
+  font-size: clamp(15px, 2.4vmin, 26px);
+  line-height: 1.25;
+  text-align: center;
+  margin: 0;
+  max-width: 90vw;
+}
+
+.mk-scene {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 1.2vw, 22px);
+  width: 100%;
+  min-height: 0;                    /* lets the board actually shrink in flex */
+}
+
+.mk-monkey {
+  flex: 0 0 auto;
+  width: clamp(48px, 12vw, 165px);
+  height: auto;
+  align-self: center;
+  pointer-events: none;             /* decorative - never intercepts a tap */
+}
+
+/* ---- the 3x3 board ------------------------------------------------------
+   Square by construction. Sized to whichever of height or width binds first,
+   so it can never overflow the viewport in either dimension.               */
+
+.mk-board {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  aspect-ratio: 1 / 1;
+  height: min(62dvh, 64vw);
+  width:  min(62dvh, 64vw);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows:    repeat(3, 1fr);
+  gap: var(--mk-gap);
+}
+
+.mk-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mk-tile {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: var(--mk-radius);
+  -webkit-user-drag: none;
+  user-select: none;
+  /* Images swap src on tap; without this the browser can flash a blank frame
+     between the bw and colour versions on a slow connection. */
+  background: #fff;
+}
+
+/* Only the live board is tappable, and the tap target is the whole cell. */
+.mk-board-live .mk-tile {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 90ms ease-out;
+}
+
+.mk-board-live .mk-tile:active {
+  transform: scale(0.95);
+}
+
+/* ---- progress dots (how many taps so far this trial) -------------------- */
+
+.mk-progress {
+  display: flex;
+  gap: clamp(5px, 1.2vmin, 12px);
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(10px, 2vmin, 20px);
+}
+
+.mk-dot {
+  width:  clamp(8px, 1.6vmin, 16px);
+  height: clamp(8px, 1.6vmin, 16px);
+  border-radius: 50%;
+  border: 2px solid var(--mk-green);
+  background: transparent;
+}
+
+.mk-dot-done { background: var(--mk-green); }
+
+/* ---- footer / buttons --------------------------------------------------- */
+
+.mk-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 48px);
+  flex-wrap: wrap;
+}
+
+.mk-child-cue {
+  color: var(--mk-cue);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(13px, 2vmin, 22px);
+}
+
+.mk-btn {
+  font-family: inherit;
+  font-size: clamp(15px, 2.2vmin, 22px);
+  padding: 0.5em 1.2em;
+  min-height: 44px;                 /* Apple's minimum comfortable tap target */
+  min-width: 88px;
+  color: #fff;
+  background: #b9b1aa;              /* disabled look */
+  border: none;
+  border-radius: 6px;
+  cursor: default;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+
+.mk-btn-ready {
+  background: var(--mk-green);
+  cursor: pointer;
+}
+
+.mk-btn-ready:active { background: #2d7d2d; }
+
+/* ---- instruction pages -------------------------------------------------- */
+
+.mk-instr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.5vmin, 20px);
+  text-align: center;
+  max-width: min(900px, 92vw);
+  margin: 0 auto;
+  font-size: clamp(15px, 2.4vmin, 26px);
+  line-height: 1.35;
+}
+
+.mk-instr img.mk-figure {
+  max-height: 42dvh;
+  max-width: 90vw;
+  width: auto;
+  height: auto;
+}
+
+/* Videos must be inline on iOS. Without playsinline, iPhone Safari yanks
+   every clip into its own fullscreen player and the study loses the page. */
+.mk-instr video {
+  max-height: 46dvh;
+  max-width: min(900px, 92vw);
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  background: #000;
+}
+
+.mk-parent-cue {
+  color: var(--mk-cue);
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* jsPsych's instructions plugin renders its own nav buttons - make them big
+   enough for a parent holding a tablet, and match the green house style. */
+.jspsych-instructions-nav button.jspsych-btn,
+button.jspsych-btn {
+  font-family: inherit;
+  font-size: clamp(15px, 2.2vmin, 22px);
+  min-height: 44px;
+  min-width: 88px;
+  padding: 0.5em 1.2em;
+  color: #fff;
+  background: var(--mk-green-lit);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+
+button.jspsych-btn:active { background: #2d7d2d; }
+
+/* ---- portrait / small screens ------------------------------------------
+   In portrait the monkeys eat width the board needs. Shrink them hard and
+   give the board the room instead.                                        */
+
+@media (orientation: portrait) {
+  .mk-monkey { width: clamp(34px, 9vw, 90px); }
+  .mk-board  { height: min(52dvh, 86vw); width: min(52dvh, 86vw); }
+}
+
+/* Very short landscape (phone on its side): the board is height-bound, so
+   let it use more of the height and drop the prompt to one line. */
+@media (orientation: landscape) and (max-height: 460px) {
+  .mk-board  { height: min(72dvh, 60vw); width: min(72dvh, 60vw); }
+  .mk-prompt { font-size: clamp(13px, 3.4vmin, 18px); }
+  .mk-monkey { width: clamp(38px, 9vw, 90px); }
+}
+
+/* ---- loading screen ----------------------------------------------------- */
+
+.mk-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  height: 100%;
+  text-align: center;
+  font-size: clamp(15px, 2.4vmin, 24px);
+}
+
+.mk-bar {
+  width: min(420px, 70vw);
+  height: 14px;
+  border-radius: 7px;
+  background: #e6e6e6;
+  overflow: hidden;
+}
+
+.mk-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--mk-green-lit);
+  transition: width 160ms linear;
+}
+
+.mk-error {
+  color: var(--mk-cue);
+  font-size: clamp(13px, 2vmin, 18px);
+  max-width: 90vw;
+}
+
+/* ---- boot screens + figure rows ----------------------------------------- */
+
+#mk-boot,
+#jspsych-target {
+  width: 100%;
+  height: 100dvh;
+  box-sizing: border-box;
+}
+
+#mk-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(8px, env(safe-area-inset-top))    max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+
+.mk-figure-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 28px);
+  flex-wrap: nowrap;
+}
+
+.mk-figure-row .mk-figure {
+  max-height: 30dvh;
+}
+
+.mk-video {
+  max-height: 46dvh;
+  max-width: min(900px, 92vw);
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  background: #000;
+}
+
+/* jsPsych's progress bar sits at the very top; keep it clear of the notch. */
+#jspsych-progressbar-container {
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid #e6e6e6;
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover lets the page paint behind the notch/home indicator,
+       which our env(safe-area-inset-*) padding then keeps content clear of.
+       The 2022 build used `height=device-width, width=device-width,
+       initial-scale=0.95`; `height` is not a real viewport property and the
+       0.95 scale made Safari lay the page out at the wrong size. -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#ffffff">
+  <title>Monkey Game &mdash; Language Research at Ulster University</title>
+
+  <link rel="stylesheet" href="lib/jspsych.css">
+  <link rel="stylesheet" href="css/monkeys.css">
+</head>
+<body>
+
+  <!-- welcome + loading live here, before jsPsych takes over -->
+  <div id="mk-boot"></div>
+
+  <!-- jsPsych renders into this once loading is complete -->
+  <div id="jspsych-target" style="display:none"></div>
+
+  <!-- library (vendored, not CDN: a CDN outage mid-collection would take the
+       study down, and pinning the version keeps the build reproducible) -->
+  <script src="lib/jspsych.js"></script>
+  <script src="lib/plugin-html-button-response.js"></script>
+
+  <!-- study code. Load order matters:
+       config    defines CONFIG and media()
+       audio     defines Audio2026
+       plugin    defines GridRender and the three plugins
+       instr     uses GridRender to render board figures
+       timeline  uses INSTR and the plugins
+       main      wires it together -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/plugin-grid.js"></script>
+  <script src="js/instructions.js"></script>
+  <script src="js/timeline.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>
