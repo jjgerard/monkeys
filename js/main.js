@@ -199,6 +199,44 @@ function requestFullscreenIfPossible() {
   } catch (e) { /* continue windowed */ }
 }
 
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+/* Leaving fullscreen matters more than entering it. On a phone or tablet
+   fullscreen hides ALL browser chrome - no address bar, no tabs, no back
+   button - so a parent who reaches the end has no visible way out and has to
+   know a system gesture. We exit automatically when the study finishes, and
+   the completion screen also carries an explicit button in case the
+   programmatic exit is refused. */
+function exitFullscreenIfActive() {
+  if (!isFullscreen()) return Promise.resolve(false);
+  const fn = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!fn) return Promise.resolve(false);
+  try {
+    const p = fn.call(document);
+    if (p && p.then) return p.then(() => true).catch(() => false);
+    return Promise.resolve(true);
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+}
+
+/* Markup for the "leave fullscreen" control, shown only when it is needed. */
+function exitFullscreenButtonHtml() {
+  return isFullscreen()
+    ? '<button id="mk-exit-fs" class="mk-btn mk-btn-ready">Exit full screen</button>'
+    : '';
+}
+
+function wireExitFullscreenButton() {
+  const b = document.getElementById('mk-exit-fs');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    exitFullscreenIfActive().then(() => { b.remove(); });
+  });
+}
+
 /* ---- screens -------------------------------------------------------------- */
 
 function showWelcome(onStart) {
@@ -291,6 +329,12 @@ function runExperiment() {
          complete session. Set before saveData so the flag is in the payload. */
       experimentComplete = true;
 
+      /* Drop out of fullscreen the moment the study ends, BEFORE the final
+         screen paints - otherwise the parent is left in a chromeless window
+         with nothing to tap. Kept async-safe: whether or not it succeeds, the
+         completion screen below still offers a manual button. */
+      exitFullscreenIfActive();
+
       const subject = jsPsych.data.get().first(1).values()[0].subject_id;
       document.getElementById('jspsych-target').innerHTML =
         '<div class="mk-loading"><div>Sending your responses&hellip;</div>' +
@@ -307,7 +351,9 @@ function runExperiment() {
                 '<img class="mk-figure" src="' + media('monkeyB-hat.png') + '" alt="Orange">' +
               '</div>' +
               '<p>Your responses have been sent. You can close this page.</p>' +
+              exitFullscreenButtonHtml() +
             '</div>';
+          wireExitFullscreenButton();
           if (CONFIG.COMPLETION_URL) {
             setTimeout(() => { window.location = CONFIG.COMPLETION_URL; }, 2500);
           }
@@ -324,10 +370,12 @@ function runExperiment() {
               '(' + (result.status || 'network error') + ').</p>' +
               '<p>Please tap below to save the file, and email it to the researcher.</p>' +
               '<button id="mk-download" class="mk-btn mk-btn-ready">Save responses</button>' +
+              exitFullscreenButtonHtml() +
             '</div>';
           document.getElementById('mk-download').addEventListener('click', function () {
             jsPsych.data.get().localSave('csv', subject + '_monkeys.csv');
           });
+          wireExitFullscreenButton();
         }
       });
     }
