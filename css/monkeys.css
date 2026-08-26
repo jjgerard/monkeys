@@ -35,6 +35,14 @@
   --mk-btn:        clamp(54px, 9dvh, 92px);
   --mk-foot:       calc(var(--mk-cue-h) + var(--mk-btn));
 
+  /* jsPsych's progress bar sits ABOVE this whole grid, inside the display
+     element, and its height is not otherwise knowable from CSS. Measured at
+     50px; 52 here so the stage band errs small rather than overflowing. */
+  --mk-progress:   52px;
+  /* 8px of breathing room so rounding can never put the footer off-screen. */
+  --mk-stage-h:    calc(100dvh - var(--mk-progress) - var(--mk-head)
+                              - var(--mk-foot) - 8px);
+
   --mk-gap:        clamp(2px, 0.7vmin, 10px);
   --mk-radius:     clamp(4px, 1vmin, 12px);
   --mk-text:       #1a1a1a;
@@ -156,7 +164,14 @@ body {
    which is why the grid does not move when you click Next.               */
 #jspsych-html-button-response-stimulus .mk-instr {
   display: grid;
-  grid-template-rows: var(--mk-head) 1fr var(--mk-cue-h);
+  /* The column MUST be declared. Without it the single implicit track is
+     `auto`, which combined with justify-items:center shrink-wrapped the row
+     to its content - so .mk-stage came out 938px wide instead of the full
+     1172px, and Blue and Orange sat 117px further inward on an instruction
+     page than on the trial page that follows it. The board never moved
+     (it is sized independently), so only the monkeys jumped. */
+  grid-template-columns: 100%;
+  grid-template-rows: var(--mk-head) minmax(0, 1fr) var(--mk-cue-h);
   justify-items: center;
   align-items: center;
   width: 100%;
@@ -195,7 +210,7 @@ body {
    other way round. */
 .mk-wrap {
   display: grid;
-  grid-template-rows: var(--mk-head) 1fr var(--mk-foot);
+  grid-template-rows: var(--mk-head) minmax(0, 1fr) var(--mk-foot);
   justify-items: center;
   align-items: center;
   width: 100%;
@@ -257,12 +272,30 @@ body {
    Square by construction. Sized to whichever of height or width binds first,
    so it can never overflow the viewport in either dimension.               */
 
+/* Fill the stage band rather than guessing a fraction of the viewport: a
+   fixed 62dvh left ~107px of dead space below the grid on an iPad.
+
+   Sizing note. `height: 100%` is NOT usable here: the containing block's
+   height is indefinite at layout time, so the percentage resolves to `auto`,
+   the board falls back to aspect-ratio x available width, and the whole
+   header/stage/footer grid inflates past the viewport (743px board on an
+   820px screen, Next button 160px below the fold).
+
+   So the height is an explicit length, in three terms, smallest wins:
+     1. the band actually left over once the progress bar, header and footer
+        have taken theirs - this is the real constraint and it self-corrects
+        when the clamps saturate on very short or very tall screens
+     2. 68dvh, a hard ceiling. Measured on an iPad at 1180x820: 68dvh leaves
+        22px of slack below the Next button, 70dvh leaves 6px, 72dvh puts the
+        button 11px off the bottom. This is the belt to term 1's braces.
+     3. 64vw, so a wide-but-short window cannot crowd out the monkeys.
+   Both dimensions use the identical expression, so it is always square. */
 .mk-board {
   flex: 0 1 auto;
   box-sizing: border-box;
   aspect-ratio: 1 / 1;
-  height: min(62dvh, 64vw);
-  width:  min(62dvh, 64vw);
+  height: min(var(--mk-stage-h), 68dvh, 64vw);
+  width:  min(var(--mk-stage-h), 68dvh, 64vw);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows:    repeat(3, 1fr);
@@ -461,18 +494,26 @@ button.jspsych-btn:active { background: #2d7d2d; }
     height: 0;
   }
 
+  /* In portrait the monkeys sit ABOVE the board and share the stage band, so
+     the board cannot take the whole row - it takes what is left after the
+     monkeys' 19dvh row and the row-gap. Same two-equal-caps idiom as the
+     landscape rule, so it stays square if the width limit bites first. */
+  /* In portrait the monkeys sit ABOVE the board and share the stage band, so
+     the board gets what is left after their 19dvh row and the row-gap.
+     Same three-term idiom as landscape; identical expression in both
+     dimensions keeps it square. */
   .mk-board {
     order: 3;
-    height: min(46dvh, 88vw);          /* wider: no monkeys stealing width */
-    width:  min(46dvh, 88vw);
-    margin-inline: auto;
+    height: min(calc(var(--mk-stage-h) - 19dvh - clamp(2px, 1vh, 10px)), 88vw);
+    width:  min(calc(var(--mk-stage-h) - 19dvh - clamp(2px, 1vh, 10px)), 88vw);
+    margin-inline: auto;               /* wider: no monkeys stealing width */
   }
 }
 
 /* Very short landscape (phone on its side): the board is height-bound, so
    let it use more of the height and drop the prompt to one line. */
 @media (orientation: landscape) and (max-height: 460px) {
-  .mk-board  { height: min(70dvh, 60vw); width: min(70dvh, 60vw); }
+  .mk-board  { height: min(var(--mk-stage-h), 60vw); width: min(var(--mk-stage-h), 60vw); }
   .mk-prompt { font-size: clamp(13px, 3.4vmin, 18px); }
   .mk-monkey {
     max-width: clamp(38px, 11vw, 110px);
