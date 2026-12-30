@@ -153,6 +153,11 @@ var jsPsychGridPresent = (function (jspsych) {
 /* ==========================================================================
    grid-respond
    ========================================================================== */
+/* 'touch', 'mouse' or 'pen'; joined with + if a trial had more than one kind */
+function pointerTypes(taps) {
+  return [...new Set(taps.map(t => t.pointer_type).filter(Boolean))].sort().join('+');
+}
+
 var jsPsychGridRespond = (function (jspsych) {
   'use strict';
 
@@ -184,6 +189,7 @@ var jsPsychGridRespond = (function (jspsych) {
       n_correct_first_attempt: { type: jspsych.ParameterType.INT },
       trial_correct:           { type: jspsych.ParameterType.BOOL },
       n_timed_out:             { type: jspsych.ParameterType.INT },
+      pointer_type:            { type: jspsych.ParameterType.STRING },
       rt:                      { type: jspsych.ParameterType.INT }
     }
   };
@@ -199,7 +205,7 @@ var jsPsychGridRespond = (function (jspsych) {
 
       /* ---- trial-local state (nothing module-level, nothing shared) ---- */
       let position = 0;      // which item of `expected` we are waiting for
-      const attempts = [];   // attempts[position] = [ {pic, rt, correct}, ... ]
+      const attempts = [];   // attempts[position] = [ {pic, rt, correct, pointer_type}, ... ]
       const timedOut = [];   // positions abandoned after max_attempts
       let locked   = true;   // starts LOCKED - see the lockout below
       let t0       = performance.now();   // reset when the board goes live
@@ -266,6 +272,7 @@ var jsPsychGridRespond = (function (jspsych) {
           n_correct_first_attempt: nCorrect,
           trial_correct:           nCorrect === expected.length,
           n_timed_out:             timedOut.length,
+          pointer_type:            pointerTypes(attempts.flat()),
           rt:                      Math.round(performance.now() - t0)
         });
       };
@@ -328,7 +335,7 @@ var jsPsychGridRespond = (function (jspsych) {
         const correct = pic === expected[position];
 
         if (!attempts[position]) attempts[position] = [];
-        attempts[position].push({ pic: pic, rt: rt, correct: correct });
+        attempts[position].push({ pic: pic, rt: rt, correct: correct, pointer_type: event.pointerType });
 
         if (!trial.feedback) {
           /* TEST: no correctness information, exactly as in 2022. */
@@ -364,6 +371,7 @@ var jsPsychGridExplore = (function (jspsych) {
     data: {
       condition: { type: jspsych.ParameterType.STRING },
       taps:      { type: jspsych.ParameterType.COMPLEX, array: true },
+      pointer_type: { type: jspsych.ParameterType.STRING },
       rt:        { type: jspsych.ParameterType.INT }
     }
   };
@@ -420,7 +428,7 @@ var jsPsychGridExplore = (function (jspsych) {
         const target  = CONFIG.PICS[step];
         const correct = pic === target;
         taps.push({ pic: pic, target: target, correct: correct,
-                    rt: Math.round(performance.now() - t0) });
+                    rt: Math.round(performance.now() - t0), pointer_type: event.pointerType });
 
         if (correct) {
           locked = true;
@@ -459,6 +467,7 @@ var jsPsychGridExplore = (function (jspsych) {
         self.jsPsych.finishTrial({
           condition: 'familiarisation',
           taps:      taps,
+          pointer_type: pointerTypes(taps),
           rt:        Math.round(performance.now() - t0)
         });
       });

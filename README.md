@@ -96,6 +96,7 @@ One row per trial. Scored trials have `condition: "test"`.
 | `responses` | every attempt at every position, with RT |
 | `n_timed_out` | positions abandoned at the attempt cap (training only) |
 | `rt_first` | RT of the first tap at each position |
+| `pointer_type` | `touch`, `mouse` or `pen` (e.g. `mouse+touch` if a trial had both); each tap's own type is in `responses` |
 
 > **`trial_correct` and `first_attempt_correct` are scored on first attempts
 > only.** That is deliberate — it is the same measure as the 2022/JML dataset,

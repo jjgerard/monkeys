@@ -18,8 +18,8 @@
        who opened the study before an update would otherwise keep running the
        OLD JavaScript from cache - a real data-integrity hazard mid-collection.
        BUMP THIS on every deploy that changes js/ or css/. -->
-  <link rel="stylesheet" href="lib/jspsych.css?v=2026.1.19">
-  <link rel="stylesheet" href="css/monkeys.css?v=2026.1.19">
+  <link rel="stylesheet" href="lib/jspsych.css?v=2026.1.20">
+  <link rel="stylesheet" href="css/monkeys.css?v=2026.1.20">
 </head>
 <body>
 
@@ -31,9 +31,9 @@
 
   <!-- library (vendored, not CDN: a CDN outage mid-collection would take the
        study down, and pinning the version keeps the build reproducible) -->
-  <script src="lib/jspsych.js?v=2026.1.19"></script>
-  <script src="lib/plugin-html-button-response.js?v=2026.1.19"></script>
-  <script src="lib/qrcode.js?v=2026.1.19"></script>
+  <script src="lib/jspsych.js?v=2026.1.20"></script>
+  <script src="lib/plugin-html-button-response.js?v=2026.1.20"></script>
+  <script src="lib/qrcode.js?v=2026.1.20"></script>
 
   <!-- study code. Load order matters:
        config    defines CONFIG and media()
@@ -42,13 +42,13 @@
        instr     uses GridRender to render board figures
        timeline  uses INSTR and the plugins
        main      wires it together -->
-  <script src="js/config.js?v=2026.1.19"></script>
-  <script src="js/audio.js?v=2026.1.19"></script>
-  <script src="js/plugin-grid.js?v=2026.1.19"></script>
-  <script src="js/instructions.js?v=2026.1.19"></script>
-  <script src="js/timeline.js?v=2026.1.19"></script>
-  <script src="js/touchscreen.js?v=2026.1.19"></script>
-  <script src="js/main.js?v=2026.1.19"></script>
+  <script src="js/config.js?v=2026.1.20"></script>
+  <script src="js/audio.js?v=2026.1.20"></script>
+  <script src="js/plugin-grid.js?v=2026.1.20"></script>
+  <script src="js/instructions.js?v=2026.1.20"></script>
+  <script src="js/timeline.js?v=2026.1.20"></script>
+  <script src="js/touchscreen.js?v=2026.1.20"></script>
+  <script src="js/main.js?v=2026.1.20"></script>
 
 </body>
 </html>
