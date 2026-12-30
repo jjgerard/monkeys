@@ -405,5 +405,6 @@ function runExperiment() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-  showWelcome(start);
+  if (needsTouchscreen()) showTouchscreenNotice(document.getElementById('mk-boot'), 'Monkey game');
+  else showWelcome(start);
 });

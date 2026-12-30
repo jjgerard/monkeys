@@ -25,6 +25,14 @@ which replicated the touchscreen span task in
 
 ---
 
+## Device
+
+The game needs a **tablet or phone**. On a computer it shows a notice with a QR code, which opens the same link (including the
+`?subject=` ID) on a touchscreen. To allow computers, for example to test your own copy, set `REQUIRE_TOUCHSCREEN: false` in
+[`js/config.js`](js/config.js).
+
+---
+
 ## Why this exists
 
 The 2022 build (`monkeys_lookit_autosubj.html`, jsPsych 6.1) did not work on

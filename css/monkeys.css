@@ -651,3 +651,15 @@ button.jspsych-btn:active { background: #2d7d2d; }
   .mk-instr .mk-video     { max-height: 34dvh; }
   .mk-instr { gap: clamp(3px, 0.8vmin, 10px); font-size: clamp(14px, 2.1vmin, 22px); }
 }
+
+/* ---- notice on computers: use a tablet or phone (same look as the adult judgment tasks) ---- */
+.touch-notice { position: fixed; inset: 0; z-index: 20; box-sizing: border-box; padding: 24px; background: #fff; color: #172d37; overflow: auto; display: flex;
+  font: 18px/1.5 'Plus Jakarta Sans', 'Open Sans', 'Helvetica Neue', Arial, sans-serif; text-align: left; }
+.touch-box { width: 100%; max-width: 680px; margin: auto; }
+.touch-notice p { margin: 0; }
+.touch-callout { display: flex; align-items: center; gap: 22px; padding: 18px 22px; background: #e9f1f2; border: 2px solid #102a36; border-radius: 10px; }
+.touch-callout > svg { flex: none; width: 104px; height: auto; }
+.touch-callout strong { display: block; margin-bottom: 4px; font-size: clamp(22px, 3.4vw, 28px); font-weight: 800; line-height: 1.2; }
+.touch-scan { display: flex; align-items: center; gap: 22px; padding: 22px; }
+.touch-scan > svg { flex: none; width: 230px; height: 230px; }
+@media (max-width: 520px) { .touch-callout, .touch-scan { flex-direction: column; text-align: center; } }

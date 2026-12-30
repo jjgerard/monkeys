@@ -98,6 +98,10 @@ const CONFIG = {
      for it only where supported and never block on it.                     */
   USE_FULLSCREEN_WHERE_SUPPORTED: true,
 
+  /* The task needs a tablet or phone. true = on a computer, show a notice and
+     a QR code (which keeps ?subject=...) instead of the game.             */
+  REQUIRE_TOUCHSCREEN: true,
+
   /* Subject ID is read from ?subject=... as in 2022 (the "autosubj" bit).
      If absent we generate one so a session is never unlabelled.           */
   SUBJECT_URL_PARAM: 'subject',
