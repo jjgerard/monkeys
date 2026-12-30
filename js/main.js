@@ -395,6 +395,7 @@ function runExperiment() {
     subject_id:  subject,
     task:        'monkeys_backward_span',
     version:     '2026.1',
+    device_check: deviceCheck,
     started_at:  new Date().toISOString()
   });
 
@@ -405,6 +406,6 @@ function runExperiment() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-  if (needsTouchscreen()) showTouchscreenNotice(document.getElementById('mk-boot'), 'Monkey game');
+  if (needsTouchscreen()) showTouchscreenNotice(document.getElementById('mk-boot'), 'Monkey game', () => showWelcome(start));
   else showWelcome(start);
 });

@@ -28,8 +28,9 @@ which replicated the touchscreen span task in
 ## Device
 
 The game needs a **tablet or phone**. On a computer it shows a notice with a QR code, which opens the same link (including the
-`?subject=` ID) on a touchscreen. To allow computers, for example to test your own copy, set `REQUIRE_TOUCHSCREEN: false` in
-[`js/config.js`](js/config.js).
+`?subject=` ID) on a touchscreen. People whose computer has a touchscreen can click a link to start
+anyway; the `device_check` column then says `computer_said_touchscreen`. To never show the notice, set
+`REQUIRE_TOUCHSCREEN: false` in [`js/config.js`](js/config.js).
 
 ---
 

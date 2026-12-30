@@ -1,12 +1,15 @@
 /* The game needs a touchscreen. On a computer this shows a notice with a QR code that opens
-   the same address, including ?subject=..., on a phone or tablet. There is no way to start
-   the game from the notice. Set CONFIG.REQUIRE_TOUCHSCREEN to false to allow computers. */
+   the same address, including ?subject=..., on a phone or tablet. "My computer has a
+   touchscreen" starts the game anyway, and the data say so (device_check).
+   Set CONFIG.REQUIRE_TOUCHSCREEN to false to never show the notice. */
 
 const mouseOnly = window.matchMedia('(hover: hover) and (pointer: fine)');   // the main pointer is a mouse or trackpad
 
+let deviceCheck = 'no_notice';   // 'computer_said_touchscreen' if the link was used
+
 function needsTouchscreen() { return CONFIG.REQUIRE_TOUCHSCREEN && mouseOnly.matches; }
 
-function showTouchscreenNotice(el, game) {
+function showTouchscreenNotice(el, game, start) {
   const qr = qrcode(0, 'M');
   qr.addData(location.href);
   qr.make();
@@ -18,7 +21,15 @@ function showTouchscreenNotice(el, game) {
     '</div>' +
     '<div class="touch-scan">' + qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: 'QR code that opens the game' }) +
       '<p><b>Are you on a computer?</b> Scan this code with the camera on your tablet or phone to open the game there.</p></div>' +
+    '<p class="touch-skip"><button type="button">My computer has a touchscreen</button></p>' +
     '</div></div>';
   /* e.g. a laptop that folds into a tablet */
-  mouseOnly.addEventListener('change', () => { if (!needsTouchscreen()) location.reload(); });
+  const recheck = () => { if (!needsTouchscreen()) location.reload(); };
+  mouseOnly.addEventListener('change', recheck);
+  el.querySelector('.touch-skip button').addEventListener('click', () => {
+    mouseOnly.removeEventListener('change', recheck);   // never reload in the middle of a game
+    deviceCheck = 'computer_said_touchscreen';
+    el.innerHTML = '';
+    start();
+  });
 }
